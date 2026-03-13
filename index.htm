@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smartik Tamagotchi</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; user-select: none; }
+        
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        /* Start Screen */
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            background: inherit;
+        }
+        
+        #play-btn {
+            font-size: 40px;
+            padding: 20px 60px;
+            border-radius: 30px;
+            cursor: pointer;
+            color: #fff;
+            text-transform: uppercase;
+            border: none;
+            transition: transform 0.2s, background 0.2s;
+            background: linear-gradient(45deg, #ff416c, #ff4b2b);
+            box-shadow: 0 10px 20px rgba(255, 65, 108, 0.4);
+        }
+        #play-btn:active { transform: scale(0.95); }
+
+        /* Game UI */
+        #game-ui {
+            display: none;
+            width: 100%;
+            max-width: 600px;
+            height: 100%;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Top Tabs */
+        #top-tabs {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 10px;
+            z-index: 10;
+        }
+        .tab {
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+        .tab.active { background: rgba(255,255,255,0.3); transform: scale(1.1); }
+
+        /* Media Container */
+        #media-container {
+            flex-grow: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            margin: 0 15px;
+            border-radius: 20px;
+        }
+        #media-container img, #media-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 20px;
+            position: absolute;
+            top: 0; left: 0;
+        }
+
+        /* Bottom Controls */
+        #bottom-controls {
+            padding: 20px 15px;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .btn-row {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 15px;
+            border-radius: 15px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            transition: transform 0.2s;
+        }
+        .action-btn:active { transform: scale(0.95); }
+        .hidden { display: none !important; }
+
+        /* Specific Tab Contents */
+        .tab-content { display: none; width: 100%; text-align: center; }
+        .tab-content.active { display: block; }
+
+        /* Stats Tab */
+        #stats-content { padding: 20px; overflow-y: auto; max-height: 100%; }
+        .stat-bar-bg {
+            width: 100%; height: 20px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 10px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .stat-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00C9FF 0%, #92FE9D 100%);
+            transition: width 0.5s;
+        }
+        .stat-item { margin-bottom: 15px; text-align: left; }
+
+        /* Notifications & Overlays */
+        #overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 50;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+        }
+        #overlay h2 { color: #ff4b2b; font-size: 28px; margin-bottom: 20px; }
+
+        #timer-display { font-size: 24px; font-weight: bold; color: #fff; margin-top: 10px; }
+        
+        #notification {
+            position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+            padding: 15px 30px; border-radius: 20px;
+            background: rgba(255, 65, 108, 0.9);
+            color: white; font-weight: bold; font-size: 18px;
+            z-index: 100; display: none; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            width: 90%; text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <button id="play-btn">PLAY</button>
+    </div>
+
+    <div id="game-ui">
+        <div id="notification">Смартику стало погано! Потрібно у лікарню! 🏥</div>
+
+        <div id="top-tabs" class="glass">
+            <div class="tab active" onclick="switchTab('classic')">🧸</div>
+            <div class="tab" onclick="switchTab('sleep')">🌙</div>
+            <div class="tab" onclick="switchTab('toilet')">🚽</div>
+            <div class="tab" onclick="switchTab('medic')">🏥</div>
+            <div class="tab" onclick="switchTab('stats')">📊</div>
+        </div>
+
+        <div id="media-container" class="glass">
+            <img id="main-img" src="Orig.png" alt="Tito">
+            <video id="main-vid" class="hidden" playsinline></video>
+            
+            <div id="overlay">
+                <h2 id="overlay-text">Смартик спить...</h2>
+                <div id="timer-display">30:00</div>
+            </div>
+        </div>
+
+        <div id="bottom-controls" class="glass">
+            
+            <div id="content-classic" class="tab-content active">
+                <div id="main-buttons" class="btn-row">
+                    <div class="action-btn glass" onclick="showSubMenu('food')">Їжа 🍗</div>
+                    <div class="action-btn glass" onclick="showSubMenu('clean')">Чистота 🧼</div>
+                    <div class="action-btn glass" onclick="showSubMenu('play')">Гратися 🎾</div>
+                </div>
+
+                <div id="sub-food" class="btn-row hidden">
+                    <div class="action-btn glass" onclick="doAction('food', 'Ice cream.mp4', 34)">🍦 Морозиво</div>
+                    <div class="action-btn glass" onclick="doAction('food', 'Bone.mp4', 34)">🦴 Кісточка</div>
+                    <div class="action-btn glass" style="flex:0.3; background: #ff4b2b;" onclick="showMainButtons()">🔙</div>
+                </div>
+
+                <div id="sub-clean" class="btn-row hidden">
+                    <div class="action-btn glass" onclick="doAction('clean', 'Comb.mp4', 50)">Рoзчісувати</div>
+                    <div class="action-btn glass" onclick="doAction('clean', 'Sponge.mp4', 50)">Мити губкою</div>
+                    <div class="action-btn glass" style="flex:0.3; background: #ff4b2b;" onclick="showMainButtons()">🔙</div>
+                </div>
+
+                <div id="sub-play" class="btn-row hidden">
+                    <div class="action-btn glass" onclick="doAction('play', 'Ball.mp4', 34)">М'яч</div>
+                    <div class="action-btn glass" onclick="doAction('play', 'Toy.mp4', 34)">Іграшка-морозиво</div>
+                    <div class="action-btn glass" onclick="doAction('play', 'Toy 2.mp4', 34)">Їжачок</div>
+                    <div class="action-btn glass" style="flex:0.3; background: #ff4b2b;" onclick="showMainButtons()">🔙</div>
+                </div>
+                <div id="cooldown-msg" class="hidden" style="margin-top:10px; color:#ff4b2b; font-weight:bold;">Шкала заповнена! Треба почекати.</div>
+            </div>
+
+            <div id="content-sleep" class="tab-content">
+                <div class="action-btn glass" id="btn-sleep" onclick="startSleep()">Лягти спати 💤</div>
+                <div id="sleep-status" style="margin-top:10px;"></div>
+            </div>
+
+            <div id="content-toilet" class="tab-content">
+                <div class="action-btn glass" id="btn-toilet" onclick="goToilet()">Сходити до туалету 🚽</div>
+                <div id="toilet-status" style="margin-top:10px;"></div>
+            </div>
+
+            <div id="content-medic" class="tab-content">
+                <div class="action-btn glass" id="btn-heal" style="background: gray;" onclick="heal()">Лікувати 💊</div>
+                <div id="medic-status" style="margin-top:10px;">Смартик здоровий!</div>
+            </div>
+
+            <div id="content-stats" class="tab-content">
+                <div class="stat-item">Їжа <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-food"></div></div></div>
+                <div class="stat-item">Чистота <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-clean"></div></div></div>
+                <div class="stat-item">Ігри <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-play"></div></div></div>
+                <div class="stat-item">Сон <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-sleep"></div></div></div>
+                <div class="stat-item">Туалет <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-toilet"></div></div></div>
+            </div>
+
+        </div>
+    </div>
+
+<script>
+    // Constants
+    const THIRTY_MINS = 30 * 60 * 1000;
+    const ONE_HOUR = 60 * 60 * 1000;
+
+    // State Management via LocalStorage
+    let state = JSON.parse(localStorage.getItem('titoState')) || {
+        food: 0, clean: 0, play: 0, sleep: 0, toilet: 0,
+        foodCooldown: 0, cleanCooldown: 0, playCooldown: 0,
+        sleepUntil: 0, nextSleepAllowed: 0,
+        nextToiletAllowed: 0,
+        isSick: false, lastSickCheck: Date.now()
+    };
+
+    function saveState() {
+        localStorage.setItem('titoState', JSON.stringify(state));
+        updateStatsUI();
+    }
+
+    // Elements
+    const mainImg = document.getElementById('main-img');
+    const mainVid = document.getElementById('main-vid');
+    const overlay = document.getElementById('overlay');
+    const timerDisplay = document.getElementById('timer-display');
+    const overlayText = document.getElementById('overlay-text');
+    const notification = document.getElementById('notification');
+
+    // Init Game
+    document.getElementById('play-btn').addEventListener('click', () => {
+        const docEl = document.documentElement;
+        if(docEl.requestFullscreen) docEl.requestFullscreen().catch(()=>{});
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-ui').style.display = 'flex';
+        checkGlobalState();
+    });
+
+    // Tab Switching
+    function switchTab(tabId) {
+        if(state.sleepUntil > Date.now()) return; // Blocked if sleeping
+        if(mainVid.style.display === 'block') return; // Blocked if video playing
+
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.getElementById('content-' + tabId).classList.add('active');
+
+        // Image switching logic
+        if(tabId === 'sleep') mainImg.src = 'Sleep.png';
+        else if(tabId === 'toilet') mainImg.src = 'Toilet.png';
+        else if(tabId === 'medic') mainImg.src = 'Medic.png';
+        else mainImg.src = 'Orig.png';
+
+        checkGlobalState();
+    }
+
+    // Sub Menus (Classic Tab)
+    function showSubMenu(menu) {
+        document.getElementById('main-buttons').classList.add('hidden');
+        document.getElementById('sub-food').classList.add('hidden');
+        document.getElementById('sub-clean').classList.add('hidden');
+        document.getElementById('sub-play').classList.add('hidden');
+        document.getElementById('cooldown-msg').classList.add('hidden');
+
+        // Check cooldowns
+        if (state[menu + 'Cooldown'] > Date.now()) {
+            document.getElementById('cooldown-msg').classList.remove('hidden');
+            setTimeout(showMainButtons, 2000);
+            return;
+        }
+        document.getElementById('sub-' + menu).classList.remove('hidden');
+    }
+
+    function showMainButtons() {
+        document.getElementById('main-buttons').classList.remove('hidden');
+        document.getElementById('sub-food').classList.add('hidden');
+        document.getElementById('sub-clean').classList.add('hidden');
+        document.getElementById('sub-play').classList.add('hidden');
+        document.getElementById('cooldown-msg').classList.add('hidden');
+    }
+
+    // Action execution (Food, Clean, Play)
+    function doAction(type, videoSrc, amount) {
+        mainImg.classList.add('hidden');
+        mainVid.src = videoSrc;
+        mainVid.classList.remove('hidden');
+        mainVid.play();
+
+        mainVid.onended = () => {
+            mainVid.classList.add('hidden');
+            mainImg.classList.remove('hidden');
+            showMainButtons();
+
+            state[type] += amount;
+            if(state[type] >= 100) {
+                state[type] = 100;
+                state[type + 'Cooldown'] = Date.now() + THIRTY_MINS; // 30 min cooldown
+            }
+            saveState();
+        };
+    }
+
+    // Sleep Logic
+    function startSleep() {
+        if(state.nextSleepAllowed > Date.now()) return;
+        state.sleepUntil = Date.now() + THIRTY_MINS;
+        state.sleep = 100;
+        saveState();
+        checkGlobalState();
+    }
+
+    // Toilet Logic
+    function goToilet() {
+        if(state.nextToiletAllowed > Date.now()) return;
+        
+        mainImg.classList.add('hidden');
+        mainVid.src = 'Toilet.mp4';
+        mainVid.classList.remove('hidden');
+        mainVid.play();
+
+        mainVid.onended = () => {
+            mainVid.classList.add('hidden');
+            mainImg.classList.remove('hidden');
+            state.toilet = 100;
+            state.nextToiletAllowed = Date.now() + ONE_HOUR; // 1 hour cooldown
+            saveState();
+            checkGlobalState();
+        };
+    }
+
+    // Medic Logic
+    function heal() {
+        if(!state.isSick) return;
+        state.isSick = false;
+        state.lastSickCheck = Date.now(); // Reset sickness timer
+        saveState();
+        checkGlobalState();
+        mainImg.src = 'Orig.png';
+        switchTab('classic');
+    }
+
+    // Update Stats Bars
+    function updateStatsUI() {
+        document.getElementById('bar-food').style.width = state.food + '%';
+        document.getElementById('bar-clean').style.width = state.clean + '%';
+        document.getElementById('bar-play').style.width = state.play + '%';
+        document.getElementById('bar-sleep').style.width = state.sleep + '%';
+        document.getElementById('bar-toilet').style.width = state.toilet + '%';
+    }
+
+    // Format Time
+    function formatTime(ms) {
+        if(ms <= 0) return "00:00";
+        let mins = Math.floor(ms / 60000);
+        let secs = Math.floor((ms % 60000) / 1000);
+        return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+
+    // Global Game Loop (Runs every second)
+    function checkGlobalState() {
+        let now = Date.now();
+
+        // 1. Check Sleep
+        if (state.sleepUntil > now) {
+            overlay.style.display = 'flex';
+            overlayText.innerText = 'Смартик зараз спить 💤';
+            timerDisplay.innerText = formatTime(state.sleepUntil - now);
+            mainImg.src = 'Sleep.png';
+        } else {
+            overlay.style.display = 'none';
+            if (state.sleepUntil !== 0) { // Just woke up
+                state.sleepUntil = 0;
+                state.nextSleepAllowed = now + ONE_HOUR;
+                saveState();
+            }
+        }
+
+        // Sleep Tab Status
+        let sleepBtn = document.getElementById('btn-sleep');
+        if (state.nextSleepAllowed > now) {
+            sleepBtn.style.background = 'gray';
+            document.getElementById('sleep-status').innerText = 'Можна спати через: ' + formatTime(state.nextSleepAllowed - now);
+        } else {
+            sleepBtn.style.background = 'rgba(255, 255, 255, 0.1)';
+            document.getElementById('sleep-status').innerText = 'Смартик готовий до сну!';
+        }
+
+        // 2. Check Toilet
+        let toiletBtn = document.getElementById('btn-toilet');
+        if (state.nextToiletAllowed > now) {
+            toiletBtn.style.background = 'gray';
+            document.getElementById('toilet-status').innerText = 'Можна до туалету через: ' + formatTime(state.nextToiletAllowed - now);
+        } else {
+            toiletBtn.style.background = 'rgba(255, 255, 255, 0.1)';
+            document.getElementById('toilet-status').innerText = 'Готовий до туалету!';
+        }
+
+        // 3. Sickness Check (Every 30 mins)
+        if (!state.isSick && now - state.lastSickCheck > THIRTY_MINS) {
+            state.isSick = true;
+            saveState();
+        }
+
+        let healBtn = document.getElementById('btn-heal');
+        if (state.isSick) {
+            notification.style.display = 'block';
+            healBtn.style.background = 'linear-gradient(45deg, #ff416c, #ff4b2b)';
+            document.getElementById('medic-status').innerText = 'Потрібно термінове лікування!';
+        } else {
+            notification.style.display = 'none';
+            healBtn.style.background = 'gray';
+            document.getElementById('medic-status').innerText = 'Смартик повністю здоровий!';
+        }
+
+        // 4. Decrease stats slowly over time (Simulated drain, e.g., drops 10% every few mins)
+        // Handled simply by checking cooldowns to allow interaction again.
+        if(state.foodCooldown > 0 && state.foodCooldown < now) { state.food = 0; state.foodCooldown = 0; saveState(); }
+        if(state.cleanCooldown > 0 && state.cleanCooldown < now) { state.clean = 0; state.cleanCooldown = 0; saveState(); }
+        if(state.playCooldown > 0 && state.playCooldown < now) { state.play = 0; state.playCooldown = 0; saveState(); }
+        if(state.nextSleepAllowed > 0 && state.nextSleepAllowed < now) { state.sleep = 0; }
+        if(state.nextToiletAllowed > 0 && state.nextToiletAllowed < now) { state.toilet = 0; }
+    }
+
+    setInterval(checkGlobalState, 1000);
+    updateStatsUI();
+</script>
+
+</body>
+</html>
